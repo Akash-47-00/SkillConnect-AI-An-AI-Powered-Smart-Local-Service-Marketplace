@@ -1,19 +1,17 @@
 <h1 align="center">🤖 SkillConnect AI</h1>
 <h2 align="center">An AI-powered smart local service marketplace with intelligent provider matching</h2>
 
-SkillConnect AI is an AI-powered platform that connects customers with skilled professionals and local service providers. It allows users to describe their problems in natural language, and AI helps identify the required service category and skills before recommending suitable professionals.
+SkillConnect AI is an AI-powered local service marketplace that connects customers with skilled professionals and local service providers. Customers will be able to describe their problems in natural language, and AI will help identify the required service category and skills before recommending suitable professionals.
 
-Instead of manually searching through multiple service categories, users can simply describe what they need. SkillConnect AI understands the problem and helps them find the right professional.
+The platform is designed around three user roles:
 
-Finding the right professional for a particular problem can be difficult. Customers may not know which type of service provider they need or where to find one.
-
-SkillConnect AI solves this problem by allowing customers to describe their problems in natural language. Using the Google Gemini API, the system analyzes the description, identifies the likely service category and required skills, and recommends suitable professionals based on factors such as skills, location, ratings, experience, and availability.
-
-The platform aims to make finding and booking local services easier, faster, and more convenient.
+1. **Customer**
+2. **Service Provider**
+3. **Admin**
 
 ---
 
-## 🤝 Team information
+## 🤝 Team Information
 
 | No | Member Name           | Student ID  | Section | Role   |
 |:---:|-----------------------|-------------|:-------:|:------:|
@@ -25,81 +23,194 @@ The platform aims to make finding and booking local services easier, faster, and
 
 ## ✨ Proposed Features
 
-### 1. User Authentication
-- User registration and login.
-- Separate roles for customers, service providers, and administrators.
+- **User Authentication:** Registration, login, and role-based access for Customers, Service Providers, and Admins.
+- **AI-Powered Problem Understanding:** Natural-language problem analysis using Google Gemini API (planned Bangla and English support).
+- **Intelligent Professional Matching:** Recommends providers based on skills, location, ratings, experience, and availability.
+- **Service Provider Management:** Manage profiles, skills, categories, availability, and booking requests.
+- **Booking Management:** Request services, accept/reject bookings, and track status and history.
+- **Ratings and Reviews:** Customers rate completed services and submit feedback.
+- **Admin Dashboard:** Manage users, service providers, categories, bookings, and reviews.
 
-### 2. AI-Powered Problem Understanding
-- Customers describe their problems using natural language.
-- AI identifies the relevant service category and required skills.
-- Generates a short summary of the problem.
-- Planned support for Bangla and English.
-
-### 3. Intelligent Professional Matching
-- Recommends suitable professionals based on customer requirements.
-- Matches providers using skills, location, ratings, experience, and availability.
-- Ranks recommendations based on matching scores.
-
-### 4. Service Provider Management
-- Create and manage professional profiles.
-- Add skills, experience, and service categories.
-- Manage availability and booking requests.
-
-### 5. Booking Management
-- Customers can request services from professionals.
-- Providers can accept or reject booking requests.
-- Users can track booking status and history.
-
-### 6. Ratings and Reviews
-- Customers can rate completed services.
-- Submit reviews about professionals.
-- View provider ratings and feedback.
-
-### 7. Admin Dashboard
-- Manage customers and service providers.
-- Manage service categories and skills.
-- Monitor bookings and reviews.
-  
 ---
 
 ## 🛠️ Technology Stack
 
 | Category | Technology |
 |---|---|
-| Frontend | React.js |
-| Backend | Node.js, Express.js |
-| Database | PostgreSQL |
-| AI Integration | Google Gemini API |
-| Authentication | JSON Web Token (JWT) |
-| Frontend Deployment | Vercel |
-| Backend Deployment | Render |
-| Development Tools | Visual Studio Code, Git, GitHub |
+| Frontend | React.js, Vite, JavaScript (JSX), CSS |
+| Backend | Node.js, Express.js, JavaScript (ES Modules) |
+| Database (Future) | PostgreSQL |
+| AI Integration (Future) | Google Gemini API |
+| Authentication (Future) | JSON Web Token (JWT) |
+| Version Control | Git and GitHub |
 
+---
 
+## 📁 Project Folder Structure
 
-## Initial System Architecture Diagram
+```text
+SkillConnect-AI/
+│
+├── frontend/
+│   ├── public/
+│   ├── src/
+│   │   ├── assets/
+│   │   ├── components/
+│   │   ├── pages/
+│   │   ├── layouts/
+│   │   ├── services/
+│   │   ├── hooks/
+│   │   ├── context/
+│   │   ├── utils/
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── index.css
+│   │
+│   ├── .env.example
+│   ├── .gitignore
+│   ├── index.html
+│   ├── package.json
+│   └── vite.config.js
+│
+├── backend/
+│   ├── src/
+│   │   ├── config/
+│   │   ├── controllers/
+│   │   ├── routes/
+│   │   ├── middleware/
+│   │   ├── services/
+│   │   ├── models/
+│   │   ├── utils/
+│   │   ├── app.js
+│   │   └── server.js
+│   │
+│   ├── .env.example
+│   ├── .gitignore
+│   └── package.json
+│
+├── docs/
+│   └── project-notes.md
+│
+├── .gitignore
+└── README.md
+```
 
-The following diagram illustrates the initial architecture of SkillConnect AI, showing the interaction between users, frontend, backend, database, and external AI services.
+---
 
-mermaid
+## ⚙️ Installation Instructions
+
+### Prerequisites
+
+- **Node.js** (v18 or newer recommended) and **npm**
+- **Git**
+
+### 1. Clone the Repository
+
+```bash
+git clone <your-repository-url>
+cd SkillConnect-AI-An-AI-Powered-Smart-Local-Service-Marketplace
+```
+
+### 2. Backend Setup
+
+```bash
+cd backend
+npm install
+```
+
+Create your local `backend/.env` file from `backend/.env.example`:
+
+```env
+PORT=5000
+FRONTEND_URL=http://localhost:5173
+```
+
+### 3. Frontend Setup
+
+Open a new terminal in the project root:
+
+```bash
+cd frontend
+npm install
+```
+
+Create your local `frontend/.env` file from `frontend/.env.example`:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+```
+
+> **Windows PowerShell note:** If `npm` is blocked by execution policy in PowerShell, use `npm.cmd` (for example, `npm.cmd install` and `npm.cmd run dev`) or use Command Prompt / Git Bash.
+
+---
+
+## ▶️ How to Run Backend
+
+From the `backend/` folder:
+
+- **Development mode (auto-restarts with nodemon):**
+  ```bash
+  npm run dev
+  ```
+- **Standard mode:**
+  ```bash
+  npm start
+  ```
+
+Verify the backend health endpoint in your browser or terminal:
+- URL: `http://localhost:5000/api/health`
+- Expected JSON response:
+  ```json
+  {
+    "success": true,
+    "message": "SkillConnect AI backend is running"
+  }
+  ```
+
+---
+
+## ▶️ How to Run Frontend
+
+From the `frontend/` folder:
+
+- **Start development server:**
+  ```bash
+  npm run dev
+  ```
+  Open `http://localhost:5173` in your browser. The starter page will automatically test `GET /api/health` and display whether the backend is connected.
+
+- **Build for production:**
+  ```bash
+  npm run build
+  ```
+
+---
+
+## 🔐 Environment Variables & Security
+
+- **Never commit `.env` files** to GitHub (`.gitignore` excludes `.env` and `.env.*` while keeping `.env.example`).
+- **Keep private credentials on the backend** (`backend/.env`) and read them with `process.env`.
+- **Never expose API keys in `VITE_*` variables**, because Vite embeds `VITE_*` values into client-side browser code.
+
+---
+
+## 🏗️ Initial System Architecture Diagram
+
+```mermaid
 flowchart TB
-
-    %% Users
     Customer[Customer]
     Provider[Service Provider]
     Admin[Admin]
 
-    %% Frontend
-    subgraph FRONTEND["Frontend - React.js (Vercel)"]
+    subgraph FRONTEND["Frontend - React.js + Vite"]
         CD[Customer Dashboard]
         PD[Provider Dashboard]
         AD[Admin Dashboard]
         CI[Chatbot Interface]
     end
 
-    %% Backend
-    subgraph BACKEND["Backend - Node.js + Express.js (Render)"]
-        AUTH[Authentication (JWT)]
+    subgraph BACKEND["Backend - Node.js + Express.js"]
+        AUTH["Authentication (JWT)"]
         USER[User, Profile & Category Management]
         SEARCH[Search & Filter]
         BOOK[Booking & Notification]
@@ -107,35 +218,16 @@ flowchart TB
         CHAT[AI Chatbot]
     end
 
-    %% Database
     DB[(PostgreSQL Database)]
+    GEMINI["Google Gemini API<br/>External Service"]
 
-    %% External AI Service
-    GEMINI[Google Gemini API<br/>External Service]
-
-    %% User Connections
     Customer <--> FRONTEND
     Provider <--> FRONTEND
     Admin <--> FRONTEND
-
-    %% Frontend to Backend
     FRONTEND <-->|HTTPS / REST API<br/>JSON + JWT| BACKEND
-
-    %% Backend Connections
     BACKEND <--> DB
     CHAT <--> GEMINI
     REC <--> GEMINI
+```
 
-
-### Component Overview
-
-| Layer | Technology / Component |
-|---|---|
-| Users | Customer, Service Provider, Admin |
-| Frontend | React.js (Vercel) |
-| Backend | Node.js + Express.js (Render) |
-| Authentication | JWT |
-| Database | PostgreSQL |
-| AI Services | Google Gemini API |
-
-
+For architectural details on the initial setup, see [docs/project-notes.md](docs/project-notes.md).

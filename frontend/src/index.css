@@ -1,0 +1,145 @@
+/* Design tokens for global styling */
+:root {
+  --color-bg: #f4f7fb;
+  --color-surface: #ffffff;
+  --color-text: #14213d;
+  --color-muted: #4b5563;
+  --color-border: #d8e1ee;
+  --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
+
+  --color-success-bg: #ecfdf5;
+  --color-success-border: #6ee7b7;
+  --color-success-text: #065f46;
+
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fca5a5;
+  --color-error-text: #991b1b;
+
+  --color-neutral-bg: #f1f5f9;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --radius-md: 0.75rem;
+}
+
+@layer base {
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    font-family: var(--font-sans);
+    line-height: 1.6;
+    color: var(--color-text);
+    background-color: var(--color-bg);
+  }
+
+  :where(main, section, div, h1, h2, p, button) {
+    box-sizing: border-box;
+  }
+
+  :where(h1, h2, p) {
+    margin-block-start: 0;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.92em;
+    padding-block: 0.125rem;
+    padding-inline: 0.375rem;
+    border-radius: 0.25rem;
+    background-color: var(--color-neutral-bg);
+  }
+
+  :where(button, a):focus-visible {
+    outline: 3px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+.app-shell {
+  display: grid;
+  place-items: center;
+  min-block-size: 100dvh;
+  padding: 1.5rem;
+}
+
+.status-card {
+  inline-size: min(100%, 36rem);
+  padding: 2rem;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: 0 8px 24px rgb(20 33 61 / 0.06);
+}
+
+.eyebrow {
+  margin-block-end: 0.375rem;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: var(--color-accent);
+}
+
+.subtitle {
+  margin-block-end: 1.5rem;
+  color: var(--color-muted);
+}
+
+.connection-section {
+  padding-block-start: 1.25rem;
+  border-block-start: 1px solid var(--color-border);
+}
+
+.connection-heading {
+  font-size: 1.125rem;
+  margin-block-end: 0.75rem;
+}
+
+.status-box {
+  padding: 1rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-neutral-bg);
+  margin-block-end: 1rem;
+}
+
+.status-box--success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-text);
+}
+
+.status-box--error {
+  background-color: var(--color-error-bg);
+  border-color: var(--color-error-border);
+  color: var(--color-error-text);
+}
+
+.status-label {
+  font-weight: 700;
+  margin-block-end: 0.25rem;
+}
+
+.status-message {
+  margin-block-end: 0;
+}
+
+.retry-button {
+  min-block-size: 2.5rem;
+  padding-block: 0.5rem;
+  padding-inline: 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: #ffffff;
+  background-color: var(--color-accent);
+  border: 0;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.retry-button:hover:not(:disabled) {
+  background-color: var(--color-accent-hover);
+}
+
+.retry-button:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
