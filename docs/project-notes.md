@@ -87,3 +87,11 @@ React UI displays "Connected" or an informative error message
 - Never put private API keys in `frontend/.env` or any variable starting with `VITE_`, because Vite bundles `VITE_*` values into client-side browser code.
 - Never commit `.env` files to Git; only commit `.env.example` files with placeholder values.
 - If a secret is ever committed to Git, rotate/revoke the key immediately—deleting the file in a later commit does not remove it from Git history.
+
+## 6. Backend Implementation Update
+
+The backend now contains PostgreSQL-backed authentication and role checks, customer and provider profiles, provider/service discovery, booking requests and status updates, notifications, admin category creation, and integration tests. PostgreSQL tables and starter categories are defined in the repository-level `database/` folder. Follow [backend/README.md](../backend/README.md) for environment, database, and admin setup.
+
+The original connectivity contract is retained: the backend defaults to port 5000, allows the frontend origin from `FRONTEND_URL` (default `http://localhost:5173`), and `GET /api/health` returns the same success response. The server starts without `JWT_SECRET` so an existing health-check-only local setup can still run; authenticated endpoints require the new environment configuration. Database-backed endpoints require PostgreSQL.
+
+Google Gemini integration, reviews, and marketplace frontend pages are not implemented by this backend update.

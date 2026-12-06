@@ -231,3 +231,7 @@ flowchart TB
 ```
 
 For architectural details on the initial setup, see [docs/project-notes.md](docs/project-notes.md).
+
+## Backend implementation status
+
+The backend now includes PostgreSQL-backed authentication and role checks, customer and provider profiles, provider and service discovery, bookings, notifications, admin category creation, and API integration tests. See [backend/README.md](backend/README.md) for setup instructions, including database initialization and admin seeding. The AI/Gemini integration and marketplace frontend screens remain future work.
