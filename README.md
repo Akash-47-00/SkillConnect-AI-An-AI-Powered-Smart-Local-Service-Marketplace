@@ -39,9 +39,9 @@ The platform is designed around three user roles:
 |---|---|
 | Frontend | React.js, Vite, JavaScript (JSX), CSS |
 | Backend | Node.js, Express.js, JavaScript (ES Modules) |
-| Database (Future) | PostgreSQL |
+| Database | PostgreSQL |
 | AI Integration (Future) | Google Gemini API |
-| Authentication (Future) | JSON Web Token (JWT) |
+| Authentication | JSON Web Token (JWT) |
 | Version Control | Git and GitHub |
 
 ---
@@ -102,6 +102,7 @@ SkillConnect-AI/
 ### Prerequisites
 
 - **Node.js** (v18 or newer recommended) and **npm**
+- **PostgreSQL** (local server or a PostgreSQL connection string)
 - **Git**
 
 ### 1. Clone the Repository
@@ -118,12 +119,19 @@ cd backend
 npm install
 ```
 
-Create your local `backend/.env` file from `backend/.env.example`:
+Create your private `backend/.env` from `backend/.env.example`. Set `DATABASE_URL` to your own PostgreSQL credentials, and replace `JWT_SECRET` with a long random value. For a local PostgreSQL installation using the default user and port, the URL format is:
 
 ```env
-PORT=5000
-FRONTEND_URL=http://localhost:5173
+DATABASE_URL=postgresql://postgres:your_password@localhost:5432/skillconnect
 ```
+
+Create the `skillconnect` database using pgAdmin or `createdb skillconnect`, then initialize its tables and default categories:
+
+```bash
+npm run db:init
+```
+
+To create the configured admin on a new database, set `ADMIN_EMAIL` and a strong `ADMIN_PASSWORD` in `backend/.env`, then run `npm run seed:admin`. This command does not overwrite an account with the same email.
 
 ### 3. Frontend Setup
 
@@ -157,7 +165,13 @@ From the `backend/` folder:
   npm start
   ```
 
-Verify the backend health endpoint in your browser or terminal:
+Verify that the backend is running at `http://localhost:5000/api/health`. Verify its PostgreSQL connection at `http://localhost:5000/api/health/db`:
+
+- `GET /api/health` checks the Express server.
+- `GET /api/health/db` checks the PostgreSQL connection.
+
+The basic health endpoint returns:
+
 - URL: `http://localhost:5000/api/health`
 - Expected JSON response:
   ```json
