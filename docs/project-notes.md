@@ -22,9 +22,10 @@ The source of truth for the current schema is [`database/schema.sql`](../databas
 - `categories`
 - `service_listings`
 - `bookings`
+- `reviews`
 - `notifications`
 
-[`database/seed.sql`](../database/seed.sql) inserts default service categories with conflict-safe inserts. The categories table permits additional categories, so existing categories beyond the defaults remain valid. `npm run db:init` creates missing tables and inserts the default categories; it does not drop tables or records.
+Each review references one booking, and the unique booking reference limits a booking to at most one review. Ratings are constrained to the 1–5 range. [`database/seed.sql`](../database/seed.sql) inserts default service categories with conflict-safe inserts. The categories table permits additional categories, so existing categories beyond the defaults remain valid. `npm run db:init` creates missing tables and inserts the default categories; it does not drop tables or records.
 
 ## First-time local database setup
 
