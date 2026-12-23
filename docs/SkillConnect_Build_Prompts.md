@@ -40,6 +40,9 @@ backend and the frontend. It is the single source of truth. Docs/API_REFERENCE.m
 
 ## 1. MASTER CONTEXT (paste first, every time)
 
+Scope decision: user account blocking/deactivation is NOT part of this project. Admin can only VIEW users. There is no
+users.is_active column and no PATCH /admin/users/:id/status endpoint.
+
 ```text
 PROJECT: SkillConnect AI - local service marketplace (Bangladesh). Customers find and book
 local providers (electrician, plumber, cleaner, tutor, mechanic...). Providers manage profile,
@@ -86,7 +89,7 @@ REVIEWS POST /reviews {booking_id,rating 1-5,comment?} (Customer, booking must b
 NOTIFICATIONS GET /notifications ?is_read,page,limit -> data{notifications[{notification_id,message,
        is_read,created_at,type,booking_id}],unread_count} | PATCH /notifications/:id/read
        | PATCH /notifications/read-all
-ADMIN (Admin only) GET /admin/stats | GET /admin/users ?q,role,page | PATCH /admin/users/:id/status {is_active}
+ADMIN (Admin only) GET /admin/stats | GET /admin/users ?q,role,page (view only, no blocking)
        GET/POST /admin/categories | PUT /admin/categories/:id {category_name,description,is_active}
        GET /admin/services ?q,is_active | PATCH /admin/services/:id/status {is_active}
        GET /admin/reviews ?is_hidden | PATCH /admin/reviews/:id/visibility {is_hidden}
@@ -95,7 +98,7 @@ EXACT RESPONSE SHAPES (all inside the envelope { success, message, data }; only 
 Types: ids, counts, prices, ratings = JSON numbers. Timestamps (created_at, updated_at) = ISO 8601 strings.
 booking_date = "YYYY-MM-DD". booking_time = "HH:MM" or null. Missing values are null (never omit a key).
 Status codes: create endpoints 201, everything else 200. Errors: 400 validation { success:false, message:"Validation failed",
-errors:["..."] }; 401 not logged in; 403 wrong role/deactivated; 404 not found; 409 conflict. All errors have { success:false, message }.
+errors:["..."] }; 401 not logged in; 403 wrong role; 404 not found; 409 conflict. All errors have { success:false, message }.
   user object: { user_id, full_name, email, phone, role, created_at }   (login returns the same without created_at)
   POST /auth/register -> { user }          POST /auth/login -> { token, user }          GET /auth/me, GET|PUT /users/profile -> { user }
   GET /categories -> { categories:[ { category_id, category_name, description, is_active } ] }
@@ -127,8 +130,7 @@ errors:["..."] }; 401 not logged in; 403 wrong role/deactivated; 404 not found; 
                                 reviews, categories },
                         recent_bookings:[ { booking_id, service_title, customer_name, provider_name, status, created_at } ],
                         recent_users:[ { user_id, full_name, role, created_at } ] }
-  GET /admin/users -> { users:[ { user_id, full_name, email, phone, role, is_active, created_at } ], pagination }
-  PATCH /admin/users/:id/status -> { user:{ user_id, is_active } }
+  GET /admin/users -> { users:[ { user_id, full_name, email, phone, role, created_at } ], pagination }
   GET /admin/categories -> { categories:[ { category_id, category_name, description, is_active, services_count } ] }  (no pagination)
   POST /admin/categories (201) and PUT /admin/categories/:id -> { category:{ category_id, category_name, description, is_active } }
   GET /admin/services -> { services:[ { service_id, title, price, is_active, provider_id, provider_name, category_id,
@@ -179,14 +181,13 @@ If you cannot finish all files in one reply, finish a complete file and tell me 
 
 ## BACKEND STEPS
 
-### B1 - Database update, booking statuses, account blocking
-Files to paste (chat AIs): database/schema.sql, database/seed.sql, src/scripts/initDb.js, src/controllers/bookingController.js, src/controllers/authController.js, src/middleware/authMiddleware.js, src/controllers/providerController.js (top part), src/controllers/notificationController.js, src/routes/bookingRoutes.js, src/routes/notificationRoutes.js
+### B1 - Database update and booking statuses
+Files to paste (chat AIs): database/schema.sql, database/seed.sql, src/scripts/initDb.js, src/controllers/bookingController.js, src/config/db.js, src/controllers/providerController.js (top part), src/controllers/notificationController.js, src/routes/bookingRoutes.js, src/routes/notificationRoutes.js
 
 ```text
 STEP B1 (backend only). Update the database and bookings to match our updated ERD. Do not touch the frontend.
 
 1) database/schema.sql - make a FRESH database get the final design:
- - users: add is_active BOOLEAN NOT NULL DEFAULT TRUE
  - provider_profiles: add is_available BOOLEAN NOT NULL DEFAULT TRUE, review_count INTEGER NOT NULL DEFAULT 0,
    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(); CHECK (min_budget IS NULL OR max_budget IS NULL OR min_budget <= max_budget)
  - categories: add is_active BOOLEAN NOT NULL DEFAULT TRUE
@@ -211,16 +212,14 @@ STEP B1 (backend only). Update the database and bookings to match our updated ER
    (LEFT JOIN reviews). Return provider_phone / customer_phone ONLY when status is Accepted or Completed, otherwise null.
 5) notificationController: return booking_id and type in the list; add PATCH /api/notifications/read-all (declare it BEFORE
    "/:id/read") that marks all of the user's notifications read.
-6) Accounts: login must reject is_active = false with 403 "This account has been deactivated"; authenticate middleware must
-   also reject inactive users (403).
-7) Privacy: remove u.phone from the public provider SELECT (providerController) so phone numbers are not exposed in search.
-8) Update tests/api.test.js: keep existing tests passing and add tests for customer cancel, provider complete, wrong-state
-   409, read-all notifications, inactive login blocked (create the inactive user directly with SQL in the test).
+6) Privacy: remove u.phone from the public provider SELECT (providerController) so phone numbers are not exposed in search.
+7) Update tests/api.test.js: keep existing tests passing and add tests for customer cancel, provider complete, wrong-state
+   409, read-all notifications.
 
-9) src/config/db.js: also add pg.types.setTypeParser(20, (v) => parseInt(v, 10)) so BIGINT ids come back as JSON numbers
+8) src/config/db.js: also add pg.types.setTypeParser(20, (v) => parseInt(v, 10)) so BIGINT ids come back as JSON numbers
    (the contract says ids are numbers). Fix any test that compared ids as strings.
-10) Booking time must be returned as "HH:MM" (use to_char(b.booking_time, 'HH24:MI') AS booking_time) or null.
-11) All response shapes must match the EXACT RESPONSE SHAPES in the master context (user, booking, notification objects).
+9) Booking time must be returned as "HH:MM" (use to_char(b.booking_time, 'HH24:MI') AS booking_time) or null.
+10) All response shapes must match the EXACT RESPONSE SHAPES in the master context (user, booking, notification objects).
 
 Finish by running: npm run db:init, then npm test, and report results. End with the CONTRACT REPORT.
 ```
@@ -235,7 +234,7 @@ STEP B2 (backend only). Public browsing, service-listing management, reviews. Do
 1) Make these routes PUBLIC (remove authenticate): GET /api/providers, GET /api/providers/:id, GET /api/services.
    Keep GET/PUT /api/providers/profile protected for Providers and declared before "/:id".
 2) Public data rules: only is_active categories; only is_active services in active categories; provider search returns only
-   providers that have at least one active listing and whose user is_active. GET /api/categories returns only active ones and
+   providers that have at least one active listing. GET /api/categories returns only active ones and
    includes is_active in each row.
 3) Provider objects (list and detail) must include: is_available, review_count, categories (active ones only), and
    starting_price = MIN(price) of the provider's active listings (null if none).
@@ -273,8 +272,7 @@ EVERY endpoint below must return exactly the shape given in EXACT RESPONSE SHAPE
 - GET /api/admin/stats -> counts for users, customers, providers, services, bookings, pending_bookings, completed_bookings,
   reviews, categories plus the latest 5 recent_bookings and latest 5 recent_users (exact keys and nesting in EXACT RESPONSE SHAPES).
 - GET /api/admin/users ?q (name/email ILIKE), role (Customer|Provider|Admin), page, limit -> users without password_hash,
-  with is_active, created_at. PATCH /api/admin/users/:id/status { is_active:boolean }: an admin cannot deactivate themselves
-  or another Admin (403).
+  created_at. View only: there is NO block/deactivate feature (do not add PATCH /admin/users/:id/status or any is_active on users).
 - GET /api/admin/categories (ALL incl. inactive, with a services_count). POST (exists). PUT /api/admin/categories/:id
   { category_name?, description?, is_active? } (409 on duplicate name, 404 if missing).
 - GET /api/admin/services ?q, category_id, is_active, page, limit -> listings with provider_name, category_name, is_active.
@@ -514,8 +512,7 @@ STEP F11 (frontend only). Build the admin area with Tabs (Overview, Users, Categ
 /admin/users, /admin/categories, /admin/services, /admin/reviews. Admin only.
 Overview: stat cards from GET /admin/stats (users, providers, customers, services, bookings, pending, completed, reviews) and two
 lists: recent bookings and recent users.
-Users: search box + role filter + Pagination; table (name, email, role badge, joined, status badge) with an Activate/Deactivate
-button and ConfirmDialog (disabled for Admin accounts).
+Users: search box + role filter + Pagination; read-only table (name, email, phone, role badge, joined date). No block/deactivate buttons.
 Categories: table with services_count and status; "Add category" modal; Edit modal (name, description); enable/disable switch.
 Services: search + category + status filter; table with provider, category, price, status; Hide/Show action.
 Reviews: filter All/Visible/Hidden; table (rating stars, comment, customer, provider, service, date) with Hide/Unhide action.

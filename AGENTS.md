@@ -5,10 +5,9 @@ Local service marketplace (Bangladesh). Roles: Customer, Provider, Admin (API re
 LATER: do not build them unless the task says so.
 
 ## Token-saving rules (free AI: be frugal)
-- only open when you need it, read or search: documentation/, diagrams/, any PDF or image, node_modules, dist, .git,
-  package-lock.json, and every .env file. 
-
-- Read: this file, the task the user gave you, and from docs/SkillConnect_Build_Prompts.md ONLY
+- NEVER open, read or search: documentation/, diagrams/, any PDF or image, node_modules, dist, .git,
+  package-lock.json, and every .env file. Everything you need is in the files below.
+- Read ONLY: this file, the task the user gave you, and from docs/SkillConnect_Build_Prompts.md ONLY
   "Section 1 MASTER CONTEXT" (API contract, response shapes, design system) and the one step the user names.
   Do not read the rest of that file.
 - Then read only the source files the task touches. Do not scan or rewrite the whole repo.
@@ -38,9 +37,9 @@ lucide-react, react-hot-toast (no Tailwind, UI kits or axios; use fetch). Add no
   src/utils/validators.js, errors via AppError + central errorHandler, multi-step writes in withTransaction,
   parameterized SQL only ($1, $2).
 - Envelope: { success:true, message, data } / { success:false, message, errors? }. 201 for create,
-  400 validation, 401 not logged in, 403 wrong role/deactivated, 404, 409.
+  400 validation, 401 not logged in, 403 wrong role, 404, 409.
 - Auth header: Authorization: Bearer <token>; use authenticate + authorize(...roles). Check ownership on
-  every update. Never return password hashes. Phones are shown only for Accepted/Completed bookings.
+  every update. Never return password hashes. No account blocking feature (no users.is_active). Phones are shown only for Accepted/Completed bookings.
 - DB changes: update database/schema.sql (fresh DBs) AND an idempotent migration file (ADD COLUMN IF NOT
   EXISTS...). Seeds use ON CONFLICT DO NOTHING.
 - Any endpoint added/changed -> update docs/API_REFERENCE.md and backend/tests in the same change.
