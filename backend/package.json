@@ -9,7 +9,6 @@
     "start": "node src/server.js",
     "db:init": "node src/scripts/initDb.js",
     "seed:admin": "node src/scripts/seedAdmin.js",
-    "seed:demo": "node src/scripts/seedDemo.js",
     "test": "node --test tests/api.test.js"
   },
   "keywords": [
