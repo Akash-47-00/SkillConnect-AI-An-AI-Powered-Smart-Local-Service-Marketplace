@@ -1,0 +1,124 @@
+/* Global base styles: reset, typography, container, focus ring, reduced motion */
+@layer base {
+  html {
+    font-size: 16px;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    min-block-size: 100dvh;
+    font-family: var(--font-sans);
+    font-size: var(--text-base);
+    line-height: 1.6;
+    color: var(--color-text);
+    background-color: var(--color-white);
+  }
+
+  :where(
+    main,
+    header,
+    footer,
+    nav,
+    section,
+    article,
+    aside,
+    div,
+    h1,
+    h2,
+    h3,
+    h4,
+    p,
+    ul,
+    ol,
+    li,
+    form,
+    fieldset,
+    label,
+    input,
+    select,
+    textarea,
+    button,
+    dialog,
+    span,
+    a
+  ) {
+    box-sizing: border-box;
+  }
+
+  :where(h1, h2, h3, h4) {
+    margin-block-start: 0;
+    margin-block-end: var(--space-2);
+    color: var(--color-ink);
+    line-height: 1.25;
+    font-weight: 700;
+  }
+
+  h1 {
+    font-size: clamp(var(--text-2xl), 4vw, var(--text-3xl));
+  }
+
+  h2 {
+    font-size: clamp(var(--text-xl), 3vw, var(--text-2xl));
+  }
+
+  h3 {
+    font-size: var(--text-lg);
+  }
+
+  p {
+    margin-block-start: 0;
+    margin-block-end: var(--space-3);
+  }
+
+  a {
+    color: var(--color-primary);
+    text-decoration: none;
+  }
+
+  a:hover {
+    color: var(--color-primary-hover);
+    text-decoration: underline;
+  }
+
+  :where(button, input, select, textarea) {
+    font: inherit;
+    color: inherit;
+  }
+
+  img,
+  svg {
+    display: block;
+    max-inline-size: 100%;
+  }
+
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: var(--focus-ring);
+    outline-offset: 2px;
+  }
+}
+
+.container {
+  inline-size: 100%;
+  max-inline-size: var(--container-max);
+  margin-inline: auto;
+  padding-inline: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .container {
+    padding-inline: var(--space-6);
+  }
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  inline-size: 1px !important;
+  block-size: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
