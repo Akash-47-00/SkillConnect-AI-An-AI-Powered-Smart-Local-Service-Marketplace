@@ -7,6 +7,8 @@ import Layout from "./components/layout/Layout.jsx";
 import { Spinner } from "./components/ui/index.js";
 import StyleguidePage from "./pages/StyleguidePage.jsx";
 import HomePage from "./pages/HomePage.jsx";
+import LoginPage from "./pages/LoginPage.jsx";
+import RegisterPage from "./pages/RegisterPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import "./styles/layout.css";
 
@@ -28,8 +30,8 @@ function App() {
               <Route path="/services" element={<Page title="Services" />} />
               <Route path="/providers/:id" element={<Page title="Provider profile" />} />
               <Route path="/assistant" element={<Page title="Assistant" />} />
-              <Route path="/login" element={<Page title="Log in" />} />
-              <Route path="/register" element={<Page title="Create an account" />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
               <Route path="/styleguide" element={<StyleguidePage />} />
 
               <Route element={<ProtectedRoute />}>
