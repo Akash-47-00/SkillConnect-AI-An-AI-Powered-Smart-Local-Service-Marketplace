@@ -1,10 +1,13 @@
 import { Suspense, lazy } from "react";
-import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ProtectedRoute from "./components/common/ProtectedRoute.jsx";
+import Layout from "./components/layout/Layout.jsx";
 import { Spinner } from "./components/ui/index.js";
 import StyleguidePage from "./pages/StyleguidePage.jsx";
+import NotFoundPage from "./pages/NotFoundPage.jsx";
+import "./styles/layout.css";
 
 const PlaceholderPage = lazy(() => import("./pages/PlaceholderPage.jsx"));
 
@@ -19,35 +22,37 @@ function App() {
         <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
         <Suspense fallback={<main className="protected-route-loading"><Spinner label="Loading page" /></main>}>
           <Routes>
-            <Route path="/" element={<Page title="SkillConnect AI" />} />
-            <Route path="/services" element={<Page title="Services" />} />
-            <Route path="/providers/:id" element={<Page title="Provider profile" />} />
-            <Route path="/assistant" element={<Page title="Assistant" />} />
-            <Route path="/login" element={<Page title="Log in" />} />
-            <Route path="/register" element={<Page title="Create an account" />} />
-            <Route path="/styleguide" element={<StyleguidePage />} />
+            <Route element={<Layout />}>
+              <Route path="/" element={<Page title="SkillConnect AI" />} />
+              <Route path="/services" element={<Page title="Services" />} />
+              <Route path="/providers/:id" element={<Page title="Provider profile" />} />
+              <Route path="/assistant" element={<Page title="Assistant" />} />
+              <Route path="/login" element={<Page title="Log in" />} />
+              <Route path="/register" element={<Page title="Create an account" />} />
+              <Route path="/styleguide" element={<StyleguidePage />} />
 
-            <Route element={<ProtectedRoute />}>
-              <Route path="/profile" element={<Page title="Profile" />} />
-              <Route path="/notifications" element={<Page title="Notifications" />} />
+              <Route element={<ProtectedRoute />}>
+                <Route path="/profile" element={<Page title="Profile" />} />
+                <Route path="/notifications" element={<Page title="Notifications" />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={["Customer"]} />}>
+                <Route path="/dashboard" element={<Page title="Customer dashboard" />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={["Provider"]} />}>
+                <Route path="/provider" element={<Page title="Provider dashboard" />} />
+                <Route path="/provider/requests" element={<Page title="Booking requests" />} />
+                <Route path="/provider/services" element={<Page title="My services" />} />
+                <Route path="/provider/profile" element={<Page title="Provider profile settings" />} />
+              </Route>
+              <Route element={<ProtectedRoute roles={["Admin"]} />}>
+                <Route path="/admin" element={<Page title="Admin dashboard" />} />
+                <Route path="/admin/users" element={<Page title="Users" />} />
+                <Route path="/admin/categories" element={<Page title="Categories" />} />
+                <Route path="/admin/services" element={<Page title="Services" />} />
+                <Route path="/admin/reviews" element={<Page title="Reviews" />} />
+              </Route>
+              <Route path="*" element={<NotFoundPage />} />
             </Route>
-            <Route element={<ProtectedRoute roles={["Customer"]} />}>
-              <Route path="/dashboard" element={<Page title="Customer dashboard" />} />
-            </Route>
-            <Route element={<ProtectedRoute roles={["Provider"]} />}>
-              <Route path="/provider" element={<Page title="Provider dashboard" />} />
-              <Route path="/provider/requests" element={<Page title="Booking requests" />} />
-              <Route path="/provider/services" element={<Page title="My services" />} />
-              <Route path="/provider/profile" element={<Page title="Provider profile settings" />} />
-            </Route>
-            <Route element={<ProtectedRoute roles={["Admin"]} />}>
-              <Route path="/admin" element={<Page title="Admin dashboard" />} />
-              <Route path="/admin/users" element={<Page title="Users" />} />
-              <Route path="/admin/categories" element={<Page title="Categories" />} />
-              <Route path="/admin/services" element={<Page title="Services" />} />
-              <Route path="/admin/reviews" element={<Page title="Reviews" />} />
-            </Route>
-            <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Suspense>
       </AuthProvider>
