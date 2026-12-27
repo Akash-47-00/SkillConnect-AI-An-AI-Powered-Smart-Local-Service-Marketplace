@@ -6,6 +6,7 @@ import ProtectedRoute from "./components/common/ProtectedRoute.jsx";
 import Layout from "./components/layout/Layout.jsx";
 import { Spinner } from "./components/ui/index.js";
 import StyleguidePage from "./pages/StyleguidePage.jsx";
+import HomePage from "./pages/HomePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import "./styles/layout.css";
 
@@ -23,7 +24,7 @@ function App() {
         <Suspense fallback={<main className="protected-route-loading"><Spinner label="Loading page" /></main>}>
           <Routes>
             <Route element={<Layout />}>
-              <Route path="/" element={<Page title="SkillConnect AI" />} />
+              <Route path="/" element={<HomePage />} />
               <Route path="/services" element={<Page title="Services" />} />
               <Route path="/providers/:id" element={<Page title="Provider profile" />} />
               <Route path="/assistant" element={<Page title="Assistant" />} />
