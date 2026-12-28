@@ -10,6 +10,7 @@ import HomePage from "./pages/HomePage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import CustomerDashboardPage from "./pages/CustomerDashboardPage.jsx";
+import ProfilePage from "./pages/ProfilePage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import "./styles/layout.css";
 
@@ -36,7 +37,7 @@ function App() {
               <Route path="/styleguide" element={<StyleguidePage />} />
 
               <Route element={<ProtectedRoute />}>
-                <Route path="/profile" element={<Page title="Profile" />} />
+                <Route path="/profile" element={<ProfilePage />} />
                 <Route path="/notifications" element={<Page title="Notifications" />} />
               </Route>
               <Route element={<ProtectedRoute roles={["Customer"]} />}>
