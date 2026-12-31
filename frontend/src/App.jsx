@@ -13,6 +13,7 @@ import LoginPage from "./pages/LoginPage.jsx";
 import RegisterPage from "./pages/RegisterPage.jsx";
 import CustomerDashboardPage from "./pages/CustomerDashboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
+import AssistantPage from "./pages/AssistantPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import "./styles/layout.css";
 
@@ -33,7 +34,7 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/services" element={<ServicesPage />} />
               <Route path="/providers/:id" element={<ProviderDetailsPage />} />
-              <Route path="/assistant" element={<Page title="Assistant" />} />
+              <Route path="/assistant" element={<AssistantPage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/styleguide" element={<StyleguidePage />} />
