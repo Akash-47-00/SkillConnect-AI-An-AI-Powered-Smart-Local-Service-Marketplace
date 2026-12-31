@@ -476,3 +476,92 @@
   font-size: var(--text-lg);
   font-weight: 700;
 }
+
+/* ---------- Booking Modal ---------- */
+.booking-modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.booking-modal__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface);
+}
+
+.booking-modal__service-title {
+  margin: 0;
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
+.booking-modal__provider {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.booking-modal__price {
+  color: var(--color-primary);
+  font-size: var(--text-lg);
+  font-weight: 700;
+}
+
+.booking-modal__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.booking-modal__counter {
+  margin: var(--space-1) 0 0;
+  text-align: end;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}
+
+.booking-modal__server-errors {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-5);
+}
+
+.booking-modal__success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+}
+
+.booking-modal__success-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 4rem;
+  block-size: 4rem;
+  border-radius: var(--radius-full);
+  background-color: var(--color-green-50);
+  color: var(--color-primary);
+}
+
+.booking-modal__success-title {
+  margin: 0;
+  font-size: var(--text-xl);
+  color: var(--color-ink);
+}
+
+.booking-modal__success-text {
+  margin: 0;
+  max-inline-size: 28rem;
+  color: var(--color-muted);
+  font-size: var(--text-base);
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Clock, MapPin, MessageSquare, UserX, Wrench } from "lucide-react";
+import BookingModal from "../components/common/BookingModal.jsx";
 import {
   Alert,
   Avatar,
@@ -35,10 +36,7 @@ function parseSkills(skills) {
     .filter(Boolean);
 }
 
-// Placeholder handler for step F9 (booking modal/form arrives in step F9)
-function defaultOnBook(_service) {}
-
-export default function ProviderDetailsPage({ onBook = defaultOnBook }) {
+export default function ProviderDetailsPage() {
   const { id } = useParams();
   const { user } = useAuth();
   const location = useLocation();
@@ -49,6 +47,7 @@ export default function ProviderDetailsPage({ onBook = defaultOnBook }) {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState("");
+  const [selectedService, setSelectedService] = useState(null);
 
   const loadProvider = useCallback(async () => {
     setLoading(true);
@@ -82,7 +81,7 @@ export default function ProviderDetailsPage({ onBook = defaultOnBook }) {
       return;
     }
     if (isNonCustomer) return;
-    onBook(service);
+    setSelectedService(service);
   }
 
   if (loading) {
@@ -275,6 +274,13 @@ export default function ProviderDetailsPage({ onBook = defaultOnBook }) {
           )}
         </Card>
       </div>
+
+      <BookingModal
+        open={Boolean(selectedService)}
+        service={selectedService}
+        provider={provider}
+        onClose={() => setSelectedService(null)}
+      />
     </main>
   );
 }
