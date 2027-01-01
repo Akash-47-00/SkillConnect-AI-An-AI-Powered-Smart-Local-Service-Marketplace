@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./context/AuthContext.jsx";
+import { NotificationsProvider } from "./context/NotificationsContext.jsx";
 import ProtectedRoute from "./components/common/ProtectedRoute.jsx";
 import Layout from "./components/layout/Layout.jsx";
 import { Spinner } from "./components/ui/index.js";
@@ -18,6 +19,7 @@ import ProviderDashboardPage from "./pages/ProviderDashboardPage.jsx";
 import ProviderRequestsPage from "./pages/ProviderRequestsPage.jsx";
 import ProviderServicesPage from "./pages/ProviderServicesPage.jsx";
 import ProviderProfilePage from "./pages/ProviderProfilePage.jsx";
+import NotificationsPage from "./pages/NotificationsPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import "./styles/layout.css";
 
@@ -31,7 +33,8 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
+        <NotificationsProvider>
+          <Toaster position="top-right" toastOptions={{ duration: 3500 }} />
         <Suspense fallback={<main className="protected-route-loading"><Spinner label="Loading page" /></main>}>
           <Routes>
             <Route element={<Layout />}>
@@ -45,7 +48,7 @@ function App() {
 
               <Route element={<ProtectedRoute />}>
                 <Route path="/profile" element={<ProfilePage />} />
-                <Route path="/notifications" element={<Page title="Notifications" />} />
+                <Route path="/notifications" element={<NotificationsPage />} />
               </Route>
               <Route element={<ProtectedRoute roles={["Customer"]} />}>
                 <Route path="/dashboard" element={<CustomerDashboardPage />} />
@@ -67,6 +70,7 @@ function App() {
             </Route>
           </Routes>
         </Suspense>
+        </NotificationsProvider>
       </AuthProvider>
     </BrowserRouter>
   );

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Bell, ChevronDown, Menu, X } from "lucide-react";
+import toast from "react-hot-toast";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { notificationService } from "../../services/notificationService.js";
+import { getNotificationTarget, useNotifications } from "../../context/NotificationsContext.jsx";
+import { timeAgo } from "../../utils/format.js";
 import { getHomePath } from "../common/ProtectedRoute.jsx";
-import { Avatar, Button } from "../ui/index.js";
+import { Alert, Avatar, Button, Skeleton } from "../ui/index.js";
 
 function navLinkClass({ isActive }) {
   return `site-nav__link${isActive ? " site-nav__link--active" : ""}`;
@@ -12,35 +14,20 @@ function navLinkClass({ isActive }) {
 
 export default function Navbar() {
   const { user, loading, logout } = useAuth();
+  const {
+    notifications,
+    unreadCount,
+    loading: notificationsLoading,
+    error: notificationsError,
+    refresh: refreshNotifications,
+    markRead,
+  } = useNotifications();
   const [menu, setMenu] = useState(null);
-  const [unreadCount, setUnreadCount] = useState(0);
   const navRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
 
   useEffect(() => setMenu(null), [location.pathname]);
-
-  useEffect(() => {
-    if (!user || loading) {
-      setUnreadCount(0);
-      return undefined;
-    }
-    let active = true;
-    const updateUnread = async () => {
-      try {
-        const data = await notificationService.list({ limit: 1 });
-        if (active) setUnreadCount(Number(data?.unread_count) || 0);
-      } catch {
-        if (active) setUnreadCount(0);
-      }
-    };
-    updateUnread();
-    const timer = window.setInterval(updateUnread, 60_000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
-  }, [user, loading]);
 
   useEffect(() => {
     const handlePointerDown = (event) => {
@@ -56,6 +43,20 @@ export default function Navbar() {
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [menu]);
+
+  async function handleNotificationClick(item) {
+    setMenu(null);
+    if (!item.is_read) {
+      try {
+        await markRead(item.notification_id, { wasUnread: true });
+      } catch (err) {
+        toast.error(err?.message || "Could not mark notification as read.");
+        return;
+      }
+    }
+    const target = getNotificationTarget(user?.role);
+    if (target) navigate(target);
+  }
 
   async function handleLogout() {
     setMenu(null);
@@ -88,10 +89,73 @@ export default function Navbar() {
             <Button size="sm" onClick={() => navigate("/register")}>Join</Button>
           </>}
           {user && <>
-            <Link className="site-bell" to="/notifications" aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}>
+            <button
+              className="site-bell"
+              type="button"
+              aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ""}`}
+              aria-expanded={menu === "notifications"}
+              aria-haspopup="true"
+              aria-controls="notifications-dropdown"
+              onClick={() => setMenu(menu === "notifications" ? null : "notifications")}
+            >
               <Bell size={20} aria-hidden="true" />
               {unreadCount > 0 && <span className="site-bell__badge">{unreadCount > 99 ? "99+" : unreadCount}</span>}
-            </Link>
+            </button>
+            {menu === "notifications" && (
+              <div id="notifications-dropdown" className="site-notif-dropdown" role="region" aria-label="Notifications">
+                <div className="site-notif-dropdown__header">
+                  <span>Notifications</span>
+                  {unreadCount > 0 && <span>{unreadCount} unread</span>}
+                </div>
+                <div className="site-notif-dropdown__body">
+                  {notificationsLoading && (
+                    <div className="site-notif-dropdown__state">
+                      <Skeleton lines={3} height="0.875rem" />
+                    </div>
+                  )}
+                  {!notificationsLoading && notificationsError && (
+                    <div className="site-notif-dropdown__state">
+                      <Alert variant="error" message={notificationsError} onRetry={() => refreshNotifications()} />
+                    </div>
+                  )}
+                  {!notificationsLoading && !notificationsError && notifications.length === 0 && (
+                    <div className="site-notif-dropdown__state">You&apos;re all caught up</div>
+                  )}
+                  {!notificationsLoading && !notificationsError && notifications.length > 0 && (
+                    <ul className="site-notif-dropdown__list">
+                      {notifications.map((item) => {
+                        const isUnread = !item.is_read;
+                        return (
+                          <li key={item.notification_id} className="site-notif-dropdown__entry">
+                            <button
+                              type="button"
+                              className={`site-notif-dropdown__item${isUnread ? " site-notif-dropdown__item--unread" : ""}`}
+                              onClick={() => handleNotificationClick(item)}
+                            >
+                              <span
+                                className={`site-notif-dropdown__dot${isUnread ? " site-notif-dropdown__dot--active" : ""}`}
+                                aria-hidden="true"
+                              />
+                              <span className="site-notif-dropdown__content">
+                                <span className="site-notif-dropdown__message">{item.message}</span>
+                                <span className="site-notif-dropdown__time">{timeAgo(item.created_at)}</span>
+                              </span>
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
+                <Link
+                  className="site-notif-dropdown__footer"
+                  to="/notifications"
+                  onClick={() => setMenu(null)}
+                >
+                  View all
+                </Link>
+              </div>
+            )}
             <button
               className="site-profile-toggle"
               type="button"
