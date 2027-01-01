@@ -14,6 +14,8 @@ import RegisterPage from "./pages/RegisterPage.jsx";
 import CustomerDashboardPage from "./pages/CustomerDashboardPage.jsx";
 import ProfilePage from "./pages/ProfilePage.jsx";
 import AssistantPage from "./pages/AssistantPage.jsx";
+import ProviderDashboardPage from "./pages/ProviderDashboardPage.jsx";
+import ProviderRequestsPage from "./pages/ProviderRequestsPage.jsx";
 import NotFoundPage from "./pages/NotFoundPage.jsx";
 import "./styles/layout.css";
 
@@ -47,8 +49,8 @@ function App() {
                 <Route path="/dashboard" element={<CustomerDashboardPage />} />
               </Route>
               <Route element={<ProtectedRoute roles={["Provider"]} />}>
-                <Route path="/provider" element={<Page title="Provider dashboard" />} />
-                <Route path="/provider/requests" element={<Page title="Booking requests" />} />
+                <Route path="/provider" element={<ProviderDashboardPage />} />
+                <Route path="/provider/requests" element={<ProviderRequestsPage />} />
                 <Route path="/provider/services" element={<Page title="My services" />} />
                 <Route path="/provider/profile" element={<Page title="Provider profile settings" />} />
               </Route>
