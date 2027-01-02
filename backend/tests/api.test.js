@@ -167,6 +167,132 @@ test("booking workflow: create, list, accept, notifications", async () => {
   assert.equal((await api("PATCH", `/notifications/${id}/read`, { token: ctx.provider })).status, 404);
 });
 
+test("B1 bookings: complete, cancel, wrong state, review fields", async () => {
+  const future = new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10);
+
+  // Booking list includes review_rating and review_comment (null when no review)
+  const mine = await api("GET", "/bookings/my", { token: ctx.customer });
+  assert.equal(mine.status, 200);
+  const existing = mine.body.data.bookings.find((b) => b.booking_id === ctx.bookingId);
+  assert.equal(existing.review_rating, null);
+  assert.equal(existing.review_comment, null);
+
+  // Customer cannot cancel an Accepted booking -> 409
+  assert.equal((await api("PATCH", `/bookings/${ctx.bookingId}/status`, { token: ctx.customer, body: { status: "Cancelled" } })).status, 409);
+
+  // Provider cannot cancel a booking -> 403
+  assert.equal((await api("PATCH", `/bookings/${ctx.bookingId}/status`, { token: ctx.provider, body: { status: "Cancelled" } })).status, 403);
+
+  // Provider completes the Accepted booking
+  const completed = await api("PATCH", `/bookings/${ctx.bookingId}/status`, { token: ctx.provider, body: { status: "Completed" } });
+  assert.equal(completed.status, 200);
+  assert.equal(completed.body.data.booking.status, "Completed");
+
+  // Cannot change a Completed booking -> 409
+  assert.equal((await api("PATCH", `/bookings/${ctx.bookingId}/status`, { token: ctx.provider, body: { status: "Accepted" } })).status, 409);
+
+  // Filter by Completed works
+  const completedList = await api("GET", "/bookings/my?status=Completed", { token: ctx.customer });
+  assert.ok(completedList.body.data.bookings.some((b) => b.booking_id === ctx.bookingId));
+
+  // New booking for cancel + wrong-state tests
+  const b2 = await api("POST", "/bookings", { token: ctx.customer, body: { service_id: ctx.serviceId, booking_date: future, address: "House 9, Khulna" } });
+  assert.equal(b2.status, 201);
+  const b2Id = b2.body.data.booking.booking_id;
+
+  // Provider cannot complete a Pending booking -> 409
+  assert.equal((await api("PATCH", `/bookings/${b2Id}/status`, { token: ctx.provider, body: { status: "Completed" } })).status, 409);
+
+  // Non-existent / not-owned booking -> 404
+  assert.equal((await api("PATCH", "/bookings/999999/status", { token: ctx.customer, body: { status: "Cancelled" } })).status, 404);
+  assert.equal((await api("PATCH", "/bookings/999999/status", { token: ctx.provider, body: { status: "Accepted" } })).status, 404);
+
+  // Customer cancels Pending booking
+  const cancelled = await api("PATCH", `/bookings/${b2Id}/status`, { token: ctx.customer, body: { status: "Cancelled" } });
+  assert.equal(cancelled.status, 200);
+  assert.equal(cancelled.body.data.booking.status, "Cancelled");
+
+  // Filter by Cancelled works
+  const cancelledList = await api("GET", "/bookings/requests?status=Cancelled", { token: ctx.provider });
+  assert.ok(cancelledList.body.data.bookings.some((b) => b.booking_id === b2Id));
+
+  // Cannot accept a Cancelled booking -> 409
+  assert.equal((await api("PATCH", `/bookings/${b2Id}/status`, { token: ctx.provider, body: { status: "Accepted" } })).status, 409);
+});
+
+test("B1 notifications: pagination.total and read-all", async () => {
+  const all = await api("GET", "/notifications", { token: ctx.customer });
+  assert.equal(all.status, 200);
+  assert.equal(typeof all.body.data.pagination.total, "number");
+  assert.equal(all.body.data.pagination.total, all.body.data.notifications.length);
+
+  const unread = await api("GET", "/notifications?is_read=false", { token: ctx.customer });
+  assert.equal(unread.status, 200);
+  assert.equal(unread.body.data.pagination.total, unread.body.data.unread_count);
+  assert.ok(unread.body.data.unread_count >= 1);
+
+  const readOnly = await api("GET", "/notifications?is_read=true", { token: ctx.customer });
+  assert.equal(readOnly.status, 200);
+  assert.equal(readOnly.body.data.pagination.total + unread.body.data.pagination.total, all.body.data.pagination.total);
+
+  const readAll = await api("PATCH", "/notifications/read-all", { token: ctx.customer });
+  assert.equal(readAll.status, 200);
+  assert.equal(readAll.body.data.updated, unread.body.data.unread_count);
+
+  const afterAll = await api("GET", "/notifications?is_read=false", { token: ctx.customer });
+  assert.equal(afterAll.body.data.unread_count, 0);
+  assert.equal(afterAll.body.data.pagination.total, 0);
+});
+
+test("B1 services: my services, edit, hide, and active-only filtering", async () => {
+  // Customer cannot access provider-only service endpoints
+  assert.equal((await api("GET", "/services/my", { token: ctx.customer })).status, 403);
+  assert.equal((await api("PUT", `/services/${ctx.serviceId}`, { token: ctx.customer, body: { title: "Nope" } })).status, 403);
+  assert.equal((await api("DELETE", `/services/${ctx.serviceId}`, { token: ctx.customer })).status, 403);
+
+  // My services lists the provider's service with is_active
+  const mine = await api("GET", "/services/my", { token: ctx.provider });
+  assert.equal(mine.status, 200);
+  assert.ok(mine.body.data.services.some((s) => s.service_id === ctx.serviceId && s.is_active === true));
+
+  // Edit validation errors
+  assert.equal((await api("PUT", `/services/${ctx.serviceId}`, { token: ctx.provider, body: {} })).status, 400);
+  assert.equal((await api("PUT", "/services/999999", { token: ctx.provider, body: { title: "Ghost" } })).status, 404);
+
+  // Owner updates service
+  const edited = await api("PUT", `/services/${ctx.serviceId}`, { token: ctx.provider, body: { title: "AC & Fan repair", price: 950 } });
+  assert.equal(edited.status, 200);
+  assert.equal(edited.body.data.service.title, "AC & Fan repair");
+  assert.equal(Number(edited.body.data.service.price), 950);
+  assert.equal(edited.body.data.service.is_active, true);
+
+  // Hide service (soft delete)
+  const hidden = await api("DELETE", `/services/${ctx.serviceId}`, { token: ctx.provider });
+  assert.equal(hidden.status, 200);
+  assert.equal(hidden.body.message, "Service listing removed");
+  assert.equal((await api("DELETE", "/services/999999", { token: ctx.provider })).status, 404);
+
+  // Hidden service still appears in /services/my with is_active = false
+  const mineAfter = await api("GET", "/services/my", { token: ctx.provider });
+  const hiddenSvc = mineAfter.body.data.services.find((s) => s.service_id === ctx.serviceId);
+  assert.ok(hiddenSvc);
+  assert.equal(hiddenSvc.is_active, false);
+
+  // Public lists exclude hidden services and their categories
+  const pubServices = await api("GET", `/services?provider_id=${ctx.providerId}`, { token: ctx.customer });
+  assert.equal(pubServices.body.data.services.length, 0);
+
+  const pubProvider = await api("GET", `/providers/${ctx.providerId}`, { token: ctx.customer });
+  assert.equal(pubProvider.body.data.services.length, 0);
+  assert.deepEqual(pubProvider.body.data.provider.categories, []);
+
+  // Cannot create a booking for a hidden service -> 404 "Service not found"
+  const future = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const bookedHidden = await api("POST", "/bookings", { token: ctx.customer, body: { service_id: ctx.serviceId, booking_date: future, address: "Khulna" } });
+  assert.equal(bookedHidden.status, 404);
+  assert.equal(bookedHidden.body.message, "Service not found");
+});
+
 test("logout invalidates the token", async () => {
   assert.equal((await api("POST", "/auth/logout", { token: ctx.customer })).status, 200);
   assert.equal((await api("GET", "/auth/me", { token: ctx.customer })).status, 401);

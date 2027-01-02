@@ -2,7 +2,22 @@ import { query, withTransaction } from "../config/db.js";
 import AppError from "../utils/AppError.js";
 import { getPagination, isNonEmpty, isPositiveInt, isValidDate, throwIfInvalid } from "../utils/validators.js";
 
-const STATUSES = ["Pending", "Accepted", "Rejected"];
+const STATUSES = ["Pending", "Accepted", "Rejected", "Completed", "Cancelled"];
+
+const ROLE_STATUSES = {
+  Provider: ["Accepted", "Rejected", "Completed"],
+  Customer: ["Cancelled"],
+};
+
+const ALLOWED_TRANSITIONS = {
+  Provider: {
+    Pending: ["Accepted", "Rejected"],
+    Accepted: ["Completed"],
+  },
+  Customer: {
+    Pending: ["Cancelled"],
+  },
+};
 
 /**
  * POST /api/bookings  (Customer)
@@ -23,7 +38,7 @@ export async function createBooking(req, res) {
     const service = await client.query(
       `SELECT sl.service_id, sl.title, sl.provider_id, pp.user_id AS provider_user_id
        FROM service_listings sl JOIN provider_profiles pp ON pp.provider_id = sl.provider_id
-       WHERE sl.service_id = $1`,
+       WHERE sl.service_id = $1 AND sl.is_active = TRUE`,
       [Number(serviceId)]
     );
     if (service.rowCount === 0) throw new AppError("Service not found", 404);
@@ -51,12 +66,14 @@ const BOOKING_SELECT = `
   SELECT b.booking_id, b.booking_date::text AS booking_date, b.address, b.note, b.status, b.created_at,
          sl.service_id, sl.title AS service_title, sl.price,
          pp.provider_id, pu.full_name AS provider_name, pu.phone AS provider_phone,
-         cu.user_id AS customer_id, cu.full_name AS customer_name, cu.phone AS customer_phone
+         cu.user_id AS customer_id, cu.full_name AS customer_name, cu.phone AS customer_phone,
+         r.rating AS review_rating, r.comment AS review_comment
   FROM bookings b
   JOIN service_listings sl ON sl.service_id = b.service_id
   JOIN provider_profiles pp ON pp.provider_id = b.provider_id
   JOIN users pu ON pu.user_id = pp.user_id
-  JOIN users cu ON cu.user_id = b.customer_id`;
+  JOIN users cu ON cu.user_id = b.customer_id
+  LEFT JOIN reviews r ON r.booking_id = b.booking_id`;
 
 async function listBookings(column, value, req) {
   const { page, limit, offset } = getPagination(req.query);
@@ -99,39 +116,55 @@ export async function incomingRequests(req, res) {
 }
 
 /**
- * PATCH /api/bookings/:id/status  (Provider)
- * Accepts or rejects a pending booking. The customer is notified.
+ * PATCH /api/bookings/:id/status  (Provider, Customer)
+ * Provider: Pending -> Accepted | Rejected, Accepted -> Completed.
+ * Customer: Pending -> Cancelled.
+ * The other person is notified.
  */
 export async function updateBookingStatus(req, res) {
   if (!isPositiveInt(req.params.id)) throw new AppError("Booking id must be a positive number", 400);
   const status = req.body?.status;
-  if (!["Accepted", "Rejected"].includes(status)) {
-    throw new AppError('status must be "Accepted" or "Rejected"', 400);
+  const targetStatuses = ["Accepted", "Rejected", "Completed", "Cancelled"];
+  if (!targetStatuses.includes(status)) {
+    throw new AppError(`status must be one of: ${targetStatuses.join(", ")}`, 400);
+  }
+  const role = req.user.role;
+  if (!ROLE_STATUSES[role]?.includes(status)) {
+    throw new AppError(`You are not allowed to set booking status to ${status}`, 403);
   }
 
   const booking = await withTransaction(async (client) => {
+    const ownerClause = role === "Provider" ? "pp.user_id = $2" : "b.customer_id = $2";
     // Lock the row so two requests cannot change the same booking at once
     const found = await client.query(
-      `SELECT b.booking_id, b.status, b.customer_id, b.booking_date::text AS booking_date, sl.title
+      `SELECT b.booking_id, b.status, b.customer_id, pp.user_id AS provider_user_id,
+              b.booking_date::text AS booking_date, sl.title
        FROM bookings b
        JOIN provider_profiles pp ON pp.provider_id = b.provider_id
        JOIN service_listings sl ON sl.service_id = b.service_id
-       WHERE b.booking_id = $1 AND pp.user_id = $2
+       WHERE b.booking_id = $1 AND ${ownerClause}
        FOR UPDATE OF b`,
       [Number(req.params.id), req.user.id]
     );
     if (found.rowCount === 0) throw new AppError("Booking not found", 404);
     const b = found.rows[0];
-    if (b.status !== "Pending") throw new AppError(`This booking is already ${b.status}`, 409);
+    const allowedNext = ALLOWED_TRANSITIONS[role]?.[b.status] ?? [];
+    if (!allowedNext.includes(status)) {
+      throw new AppError(`Cannot change booking from ${b.status} to ${status}`, 409);
+    }
 
     const { rows } = await client.query(
       "UPDATE bookings SET status = $1 WHERE booking_id = $2 RETURNING booking_id, status",
       [status, b.booking_id]
     );
-    await client.query("INSERT INTO notifications (user_id, message) VALUES ($1, $2)", [
-      b.customer_id,
-      `Your booking for "${b.title}" on ${b.booking_date} was ${status.toLowerCase()}`,
-    ]);
+
+    const recipientId = role === "Provider" ? b.customer_id : b.provider_user_id;
+    const message =
+      role === "Provider"
+        ? `Your booking for "${b.title}" on ${b.booking_date} was ${status.toLowerCase()}`
+        : `Booking for "${b.title}" on ${b.booking_date} was cancelled by the customer`;
+
+    await client.query("INSERT INTO notifications (user_id, message) VALUES ($1, $2)", [recipientId, message]);
     return rows[0];
   });
 

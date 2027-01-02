@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS service_listings (
   title TEXT NOT NULL,
   description TEXT,
   price NUMERIC(12,2) CHECK (price IS NULL OR price >= 0),
+  is_active BOOLEAN NOT NULL DEFAULT TRUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -44,7 +45,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   booking_date DATE NOT NULL,
   address TEXT NOT NULL,
   note TEXT,
-  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Accepted', 'Rejected')),
+  status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'Accepted', 'Rejected', 'Completed', 'Cancelled')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 

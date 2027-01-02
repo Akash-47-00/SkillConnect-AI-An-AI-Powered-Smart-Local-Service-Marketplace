@@ -7,7 +7,7 @@ const PROVIDER_SELECT = `
          pp.min_budget, pp.max_budget, pp.availability, pp.avg_rating,
          COALESCE((SELECT array_agg(DISTINCT c.category_name)
                    FROM service_listings sl JOIN categories c ON c.category_id = sl.category_id
-                   WHERE sl.provider_id = pp.provider_id), '{}') AS categories
+                   WHERE sl.provider_id = pp.provider_id AND sl.is_active = TRUE), '{}') AS categories
   FROM provider_profiles pp
   JOIN users u ON u.user_id = pp.user_id`;
 
@@ -94,10 +94,10 @@ export async function listProviders(req, res) {
     const n = `$${params.length}`;
     where.push(
       `(u.full_name ILIKE ${n} OR pp.skills ILIKE ${n} OR pp.bio ILIKE ${n}
-        OR EXISTS (SELECT 1 FROM service_listings sl WHERE sl.provider_id = pp.provider_id AND sl.title ILIKE ${n}))`
+        OR EXISTS (SELECT 1 FROM service_listings sl WHERE sl.provider_id = pp.provider_id AND sl.is_active = TRUE AND sl.title ILIKE ${n}))`
     );
   }
-  if (categoryId !== undefined) add("EXISTS (SELECT 1 FROM service_listings sl WHERE sl.provider_id = pp.provider_id AND sl.category_id = ?)", Number(categoryId));
+  if (categoryId !== undefined) add("EXISTS (SELECT 1 FROM service_listings sl WHERE sl.provider_id = pp.provider_id AND sl.is_active = TRUE AND sl.category_id = ?)", Number(categoryId));
   if (isNonEmpty(location)) add("pp.location ILIKE ?", `%${location.trim()}%`);
   if (maxBudget !== undefined) add("(pp.min_budget IS NULL OR pp.min_budget <= ?)", Number(maxBudget));
   if (minBudget !== undefined) add("(pp.max_budget IS NULL OR pp.max_budget >= ?)", Number(minBudget));
@@ -134,7 +134,7 @@ export async function getProvider(req, res) {
   const services = await query(
     `SELECT sl.service_id, sl.title, sl.description, sl.price, c.category_id, c.category_name
      FROM service_listings sl JOIN categories c ON c.category_id = sl.category_id
-     WHERE sl.provider_id = $1 ORDER BY sl.service_id`,
+     WHERE sl.provider_id = $1 AND sl.is_active = TRUE ORDER BY sl.service_id`,
     [rows[0].provider_id]
   );
 

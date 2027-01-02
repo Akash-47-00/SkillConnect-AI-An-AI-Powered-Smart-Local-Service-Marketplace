@@ -16,6 +16,7 @@ export async function listNotifications(req, res) {
     where += " AND is_read = $2";
   }
 
+  const total = await query(`SELECT COUNT(*)::int AS total FROM notifications ${where}`, params);
   const { rows } = await query(
     `SELECT notification_id, message, is_read, created_at FROM notifications ${where}
      ORDER BY created_at DESC, notification_id DESC LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
@@ -26,7 +27,27 @@ export async function listNotifications(req, res) {
   res.status(200).json({
     success: true,
     message: "Notifications fetched",
-    data: { notifications: rows, unread_count: unread.rows[0].n, pagination: { page, limit } },
+    data: {
+      notifications: rows,
+      unread_count: unread.rows[0].n,
+      pagination: { page, limit, total: total.rows[0].total },
+    },
+  });
+}
+
+/**
+ * PATCH /api/notifications/read-all
+ * Marks all unread notifications of the logged-in user as read.
+ */
+export async function markAllAsRead(req, res) {
+  const { rowCount } = await query(
+    "UPDATE notifications SET is_read = TRUE WHERE user_id = $1 AND is_read = FALSE",
+    [req.user.id]
+  );
+  res.status(200).json({
+    success: true,
+    message: "All notifications marked as read",
+    data: { updated: rowCount },
   });
 }
 
